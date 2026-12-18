@@ -642,11 +642,20 @@
   <data name="Cryptography_MatchFeedbackSize" xml:space="preserve">
     <value>The specified plaintext size is not valid for the padding and feedback size.</value>
   </data>
+  <data name="Cryptography_MLDsaExpandedKeyFormatNotSupported" xml:space="preserve">
+    <value>The platform does not support the ML-DSA expanded private key format.</value>
+  </data>
   <data name="Cryptography_MLDsaInvalidAlgorithmHandle" xml:space="preserve">
     <value>The specified EVP_PKEY handle is not a known ML-DSA algorithm.</value>
   </data>
   <data name="Cryptography_MLDsaPkcs8KeyMismatch" xml:space="preserve">
     <value>The specified PKCS#8 key contains a seed that does not match the expanded key.</value>
+  </data>
+  <data name="Cryptography_MLDsaPublicKeyFromSeedNotSupported" xml:space="preserve">
+    <value>The platform cannot obtain the ML-DSA public key from an imported private seed.</value>
+  </data>
+  <data name="Cryptography_MLDsaSignatureModeNotSupported" xml:space="preserve">
+    <value>The platform does not support the requested ML-DSA signature mode.</value>
   </data>
   <data name="Cryptography_Encryption_MessageTooLong" xml:space="preserve">
     <value>The message exceeds the maximum allowable length for the chosen options ({0}).</value>

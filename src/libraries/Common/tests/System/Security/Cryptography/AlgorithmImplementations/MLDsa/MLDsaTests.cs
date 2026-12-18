@@ -6,6 +6,7 @@ using System.Formats.Asn1;
 using System.Linq;
 using System.Security.Cryptography.Asn1;
 using Microsoft.DotNet.RemoteExecutor;
+using Microsoft.DotNet.XUnitExtensions;
 using Test.Cryptography;
 using Xunit;
 
@@ -35,7 +36,46 @@ namespace System.Security.Cryptography.Tests
         }
 
         private static bool PlatformSupportsMLDsa() =>
-            PlatformDetection.IsOpenSsl3_5 || PlatformDetection.IsWindows10Version26100OrGreater;
+            PlatformDetection.IsAndroid
+                ? MLDsaTestsData.AllMLDsaAlgorithms().Any(args => MLDsaTestHelpers.IsAlgorithmSupported((MLDsaAlgorithm)args[0]))
+                : PlatformDetection.IsOpenSsl3_5 || PlatformDetection.IsWindows10Version26100OrGreater;
+
+        [Theory]
+        [PlatformSpecific(TestPlatforms.Android)]
+        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        public static void AndroidAlgorithmSupport_AgreesWithProvider(MLDsaKeyInfo keyInfo)
+        {
+            MLDsaAlgorithm algorithm = keyInfo.Algorithm;
+
+            if (!MLDsaTestHelpers.IsAlgorithmSupported(algorithm))
+            {
+                if (MLDsa.IsSupported)
+                {
+                    Assert.Throws<CryptographicException>(() => MLDsa.GenerateKey(algorithm));
+                    Assert.Throws<CryptographicException>(() => MLDsa.ImportSubjectPublicKeyInfo(keyInfo.Pkcs8PublicKey));
+                    Assert.Throws<CryptographicException>(() => MLDsa.ImportPkcs8PrivateKey(keyInfo.Pkcs8PrivateKey_Seed));
+                }
+                else
+                {
+                    Assert.Throws<PlatformNotSupportedException>(() => MLDsa.GenerateKey(algorithm));
+                }
+
+                return;
+            }
+
+            using (MLDsa generated = MLDsa.GenerateKey(algorithm))
+            using (MLDsa importedPublic = MLDsa.ImportSubjectPublicKeyInfo(keyInfo.Pkcs8PublicKey))
+            using (MLDsa importedSeed = MLDsa.ImportPkcs8PrivateKey(keyInfo.Pkcs8PrivateKey_Seed))
+            {
+                byte[] data = [1, 2, 3];
+                byte[] signature = importedSeed.SignData(data);
+                Assert.Equal(algorithm.SignatureSizeInBytes, signature.Length);
+                Assert.True(importedPublic.VerifyData(data, signature));
+                Assert.False(importedPublic.VerifyData(new byte[] { 2, 2, 3 }, signature));
+
+                Assert.True(generated.VerifyData(data, generated.SignData(data)));
+            }
+        }
 
         [Fact]
         public static void DisposeIsCalledOnImplementation()

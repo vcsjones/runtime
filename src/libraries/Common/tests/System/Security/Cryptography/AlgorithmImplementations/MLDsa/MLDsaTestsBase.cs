@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.DotNet.XUnitExtensions;
 using Test.Cryptography;
 using Xunit;
@@ -16,8 +17,14 @@ namespace System.Security.Cryptography.Tests
         protected abstract MLDsa ImportPrivateKey(MLDsaAlgorithm algorithm, ReadOnlySpan<byte> source);
         protected abstract MLDsa ImportPublicKey(MLDsaAlgorithm algorithm, ReadOnlySpan<byte> source);
 
+        public static IEnumerable<object[]> SupportedAlgorithms() =>
+            MLDsaTestsData.AllMLDsaAlgorithms().Where(args => MLDsaTestHelpers.IsAlgorithmSupported((MLDsaAlgorithm)args[0]));
+
+        public static IEnumerable<object[]> SupportedIetfAlgorithms =>
+            MLDsaTestsData.IetfMLDsaAlgorithms.Where(args => MLDsaTestHelpers.IsAlgorithmSupported(((MLDsaKeyInfo)args[0]).Algorithm));
+
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void AlgorithmIsAssigned(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -25,7 +32,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyNoContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -35,7 +42,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.PreHashIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyPreHashNoContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -46,7 +53,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExternalMuIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyExternalMuNoContext(MLDsaAlgorithm algorithm)
         {
             byte[] data = [1, 2, 3, 4, 5];
@@ -54,8 +61,8 @@ namespace System.Security.Cryptography.Tests
             SignAndVerifyExternalMu(mldsa, data, []);
         }
 
-        [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ContextIsSupported))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyWithContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -67,7 +74,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.PreHashIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyPreHashWithContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -80,7 +87,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExternalMuIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyExternalMuWithContext(MLDsaAlgorithm algorithm)
         {
             byte[] data = [1, 2, 3, 4, 5];
@@ -90,7 +97,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyEmptyMessageNoContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -98,8 +105,8 @@ namespace System.Security.Cryptography.Tests
             ExerciseSuccessfulVerify(mldsa, [], signature, []);
         }
 
-        [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ContextIsSupported))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyEmptyMessageWithContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -109,7 +116,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExternalMuIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyEmptyMessageExternalMuNoContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -117,7 +124,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExternalMuIsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignVerifyEmptyMessageExternalMuWithContext(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = GenerateKey(algorithm);
@@ -126,7 +133,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateSignExportPublicVerifyWithPublicOnly(MLDsaAlgorithm algorithm)
         {
             byte[] publicKey;
@@ -175,8 +182,8 @@ namespace System.Security.Cryptography.Tests
             }
         }
 
-        [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateExportPrivateKeySignAndVerify(MLDsaAlgorithm algorithm)
         {
             byte[] privateKey;
@@ -204,32 +211,34 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public void GenerateExportPrivateSeedSignAndVerify(MLDsaAlgorithm algorithm)
         {
-            byte[] privateSeed;
             byte[] data = [1, 2, 3, 4, 5];
-            byte[] signature;
 
             using (MLDsa mldsaTmp = GenerateKey(algorithm))
+            using (MLDsa mldsa = ImportPrivateSeed(algorithm, mldsaTmp.ExportMLDsaPrivateSeed()))
             {
-                signature = mldsaTmp.SignData(data);
-                privateSeed = mldsaTmp.ExportMLDsaPrivateSeed();
-            }
+                byte[] originalSignature = mldsaTmp.SignData(data);
+                MLDsa verifier = PlatformDetection.IsAndroid ? mldsaTmp : mldsa;
 
-            using (MLDsa mldsa = ImportPrivateSeed(algorithm, privateSeed))
-            {
-                AssertExtensions.TrueExpression(mldsa.VerifyData(data, signature));
+                if (PlatformDetection.IsAndroid)
+                {
+                    Assert.Throws<PlatformNotSupportedException>(() => mldsa.VerifyData(data, originalSignature));
+                }
+                else
+                {
+                    AssertExtensions.TrueExpression(mldsa.VerifyData(data, originalSignature));
+                }
 
-                Span<byte> signatureSpan = signature.AsSpan();
-                signatureSpan.Fill(0);
-                mldsa.SignData(data, signatureSpan);
+                byte[] signature = new byte[algorithm.SignatureSizeInBytes];
+                mldsa.SignData(data, signature.AsSpan());
 
-                ExerciseSuccessfulVerify(mldsa, data, signature, []);
+                ExerciseSuccessfulVerify(verifier, data, signature, []);
             }
         }
 
-        [Fact]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
         public void ImportPrivateKey_CannotReconstructSeed()
         {
             byte[] privateKey;
@@ -244,7 +253,7 @@ namespace System.Security.Cryptography.Tests
             }
         }
 
-        [Fact]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
         public void ImportSeed_CanReconstructPrivateKey()
         {
             byte[] privateKey;
@@ -265,7 +274,7 @@ namespace System.Security.Cryptography.Tests
             }
         }
 
-        [Theory]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ContextIsSupported))]
         [MemberData(nameof(MLDsaTestsData.AllPureMLDsaNistTestCases), MemberType = typeof(MLDsaTestsData))]
         public void NistImportPublicKeyVerify(MLDsaNistTestCase testCase)
         {
@@ -296,7 +305,7 @@ namespace System.Security.Cryptography.Tests
             Assert.Equal(testCase.ShouldPass, mldsa.VerifyMu(testCase.Mu, testCase.Signature));
         }
 
-        [Theory]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
         [MemberData(nameof(MLDsaTestsData.AllPureMLDsaNistTestCases), MemberType = typeof(MLDsaTestsData))]
         public void NistImportPrivateKeyVerifyExportsAndSignature(MLDsaNistTestCase testCase)
         {
@@ -316,7 +325,7 @@ namespace System.Security.Cryptography.Tests
             Assert.Throws<CryptographicException>(export);
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void ImportPublicKey_Export(MLDsaKeyInfo info)
         {
             using MLDsa mldsa = ImportPublicKey(info.Algorithm, info.PublicKey);
@@ -333,8 +342,8 @@ namespace System.Security.Cryptography.Tests
                 export => AssertExportPkcs8FromPublicKey(() => export(mldsa)));
         }
 
-        [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void ImportPrivateKey_Export(MLDsaKeyInfo info)
         {
             using MLDsa mldsa = ImportPrivateKey(info.Algorithm, info.PrivateKey);
@@ -352,16 +361,34 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void ImportPrivateSeed_Export(MLDsaKeyInfo info)
         {
             using MLDsa mldsa = ImportPrivateSeed(info.Algorithm, info.PrivateSeed);
 
-            MLDsaTestHelpers.AssertExportMLDsaPublicKey(export =>
-                AssertExtensions.SequenceEqual(info.PublicKey, export(mldsa)));
+            if (PlatformDetection.IsAndroid)
+            {
+                MLDsaTestHelpers.AssertExportMLDsaPublicKey(export =>
+                    Assert.Throws<PlatformNotSupportedException>(() => export(mldsa)));
+            }
+            else
+            {
+                MLDsaTestHelpers.AssertExportMLDsaPublicKey(export =>
+                    AssertExtensions.SequenceEqual(info.PublicKey, export(mldsa)));
+            }
 
             MLDsaTestHelpers.AssertExportMLDsaPrivateKey(
-                export => AssertExtensions.SequenceEqual(info.PrivateKey, export(mldsa)),
+                export =>
+                {
+                    if (MLDsaTestHelpers.ExpandedPrivateKeyIsSupported)
+                    {
+                        AssertExtensions.SequenceEqual(info.PrivateKey, export(mldsa));
+                    }
+                    else
+                    {
+                        Assert.Throws<CryptographicException>(() => export(mldsa));
+                    }
+                },
                 // Seed is preferred in PKCS#8, so private key won't be available
                 export => Assert.Null(export(mldsa)));
 
@@ -370,7 +397,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void SignData_PublicKeyOnlyThrows(MLDsaKeyInfo info)
         {
             using MLDsa mldsa = ImportPublicKey(info.Algorithm, info.PublicKey);
@@ -503,8 +530,11 @@ namespace System.Security.Cryptography.Tests
                 AssertExtensions.TrueExpression(mldsa.VerifyData(data, signature, Array.Empty<byte>()));
                 AssertExtensions.TrueExpression(mldsa.VerifyData(data, signature, ReadOnlySpan<byte>.Empty));
 
-                AssertExtensions.FalseExpression(mldsa.VerifyData(data, signature, buffer.Slice(0, 1)));
-                AssertExtensions.FalseExpression(mldsa.VerifyData(data, signature, buffer.Slice(1, 3)));
+                if (MLDsaTestHelpers.ContextIsSupported)
+                {
+                    AssertExtensions.FalseExpression(mldsa.VerifyData(data, signature, buffer.Slice(0, 1)));
+                    AssertExtensions.FalseExpression(mldsa.VerifyData(data, signature, buffer.Slice(1, 3)));
+                }
             }
 
             AssertExtensions.TrueExpression(mldsa.VerifyData(data, signature, context));

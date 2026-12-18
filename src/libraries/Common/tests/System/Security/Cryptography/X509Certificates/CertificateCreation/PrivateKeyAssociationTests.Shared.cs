@@ -297,22 +297,25 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        public static void GetMLDsaPublicKeyTest()
+        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedIetfAlgorithms), MemberType = typeof(MLDsaTestsBase))]
+        public static void GetMLDsaPublicKey_WithoutPrivateKey(MLDsaKeyInfo info)
         {
-            // Cert without private key
-            using (X509Certificate2 cert = X509CertificateLoader.LoadCertificate(MLDsaTestsData.IetfMLDsa44.Certificate))
+            using (X509Certificate2 cert = X509CertificateLoader.LoadCertificate(info.Certificate))
             using (MLDsa? certKey = GetMLDsaPublicKey(cert))
             {
                 Assert.NotNull(certKey);
                 byte[] publicKey = certKey.ExportMLDsaPublicKey();
-                AssertExtensions.SequenceEqual(MLDsaTestsData.IetfMLDsa44.PublicKey, publicKey);
+                AssertExtensions.SequenceEqual(info.PublicKey, publicKey);
 
                 // Verify the key is not actually private
                 Assert.ThrowsAny<CryptographicException>(() => certKey.SignData([1, 2, 3]));
             }
+        }
 
-            // Cert with private key
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
+        public static void GetMLDsaPublicKey_WithPrivateKey()
+        {
             using (X509Certificate2 cert = LoadMLDsaIetfCertificateWithPrivateKey())
             using (MLDsa? certKey = GetMLDsaPublicKey(cert))
             {
@@ -325,19 +328,20 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        public static void GetMLDsaPrivateKeyTest()
+        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedIetfAlgorithms), MemberType = typeof(MLDsaTestsBase))]
+        public static void GetMLDsaPrivateKey_WithoutPrivateKey(MLDsaKeyInfo info)
         {
-            // Cert without private key
-            using (X509Certificate2 cert = X509CertificateLoader.LoadCertificate(MLDsaTestsData.IetfMLDsa44.Certificate))
+            using (X509Certificate2 cert = X509CertificateLoader.LoadCertificate(info.Certificate))
+            using (MLDsa? certKey = GetMLDsaPrivateKey(cert))
             {
-                using (MLDsa? certKey = GetMLDsaPrivateKey(cert))
-                {
-                    Assert.Null(certKey);
-                }
+                Assert.Null(certKey);
             }
+        }
 
-            // Cert with private key
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
+        public static void GetMLDsaPrivateKey_WithPrivateKey()
+        {
             using (X509Certificate2 certWithPrivateKey = LoadMLDsaIetfCertificateWithPrivateKey())
             {
                 using (MLDsa? certKey = GetMLDsaPrivateKey(certWithPrivateKey))
@@ -353,7 +357,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
         public static void CheckCopyWithPrivateKey_MLDSA()
         {
             Random rng = new Random();
@@ -385,7 +389,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
         public static void CheckCopyWithPrivateKey_MLDsa_OtherMLDsa_PrivateKey()
         {
             using (X509Certificate2 pubOnly = X509CertificateLoader.LoadCertificate(MLDsaTestsData.IetfMLDsa44.Certificate))
@@ -448,7 +452,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
         public static void CheckCopyWithPrivateKey_MLDsa_OtherMLDsa_PrivateSeed()
         {
             using (X509Certificate2 pubOnly = X509CertificateLoader.LoadCertificate(MLDsaTestsData.IetfMLDsa44.Certificate))
@@ -507,7 +511,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
         public static void CheckCopyWithPrivateKey_MLDsa_OtherMLDsa_WrongPkcs8()
         {
             const string rsaPkcs8Base64 = """
@@ -569,7 +573,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests.CertificateCreatio
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.X509PrivateKeyIsSupported))]
         public static void CheckCopyWithPrivateKey_MLDsa_OtherMLDsa_MalformedPkcs8()
         {
             using (X509Certificate2 ietfCert = X509CertificateLoader.LoadCertificate(MLDsaTestsData.IetfMLDsa44.Certificate))

@@ -723,20 +723,15 @@ namespace System.Security.Cryptography.Tests
                 vector.SecretKey.ToArray());
         }
 
+        private static bool ManagedCompositeMLDsaIsSupported =>
+            PlatformDetection.IsOpenSslSupported && MLDsa.IsSupported;
+
         [Fact]
         public static void IsSupported_AgreesWithPlatform()
         {
-            bool supported;
-
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                supported = CompositeMLDsaTestHelpers.IsBCryptSupported;
-            }
-            else
-            {
-                // Non-Windows uses the managed implementation, so the support is the same as for MLDsa.
-                supported = MLDsa.IsSupported;
-            }
+            bool supported = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                ? CompositeMLDsaTestHelpers.IsBCryptSupported
+                : ManagedCompositeMLDsaIsSupported;
 
             Assert.Equal(supported, CompositeMLDsa.IsSupported);
         }
@@ -757,13 +752,17 @@ namespace System.Security.Cryptography.Tests
                         algorithm == CompositeMLDsaAlgorithm.MLDsa65WithECDsaP384 ||
                         algorithm == CompositeMLDsaAlgorithm.MLDsa87WithECDsaP384);
             }
-            else
+            else if (ManagedCompositeMLDsaIsSupported)
             {
                 supported = CompositeMLDsaTestHelpers.ExecuteComponentFunc(
                     algorithm,
-                    rsa => MLDsa.IsSupported,
-                    ecdsa => ecdsa.IsSec && MLDsa.IsSupported,
-                    eddsa => false);
+                    static rsa => true,
+                    static ecdsa => ecdsa.IsSec,
+                    static eddsa => false);
+            }
+            else
+            {
+                supported = false;
             }
 
             Assert.Equal(supported, CompositeMLDsa.IsAlgorithmSupported(algorithm));

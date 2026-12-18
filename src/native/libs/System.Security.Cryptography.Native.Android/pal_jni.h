@@ -260,6 +260,7 @@ extern jmethodID g_SignatureGetInstance;
 extern jmethodID g_SignatureInitSign;
 extern jmethodID g_SignatureInitVerify;
 extern jmethodID g_SignatureUpdate;
+extern jmethodID g_SignatureUpdateByteBuffer;
 extern jmethodID g_SignatureSign;
 extern jmethodID g_SignatureVerify;
 

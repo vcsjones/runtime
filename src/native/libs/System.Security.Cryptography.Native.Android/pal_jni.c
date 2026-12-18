@@ -172,6 +172,7 @@ jmethodID g_SignatureGetInstance;
 jmethodID g_SignatureInitSign;
 jmethodID g_SignatureInitVerify;
 jmethodID g_SignatureUpdate;
+jmethodID g_SignatureUpdateByteBuffer;
 jmethodID g_SignatureSign;
 jmethodID g_SignatureVerify;
 
@@ -895,6 +896,7 @@ jint AndroidCryptoNative_InitLibraryOnLoad (JavaVM *vm, void *reserved)
     g_SignatureInitSign =              GetMethod(env, false, g_SignatureClass, "initSign", "(Ljava/security/PrivateKey;)V");
     g_SignatureInitVerify =            GetMethod(env, false, g_SignatureClass, "initVerify", "(Ljava/security/PublicKey;)V");
     g_SignatureUpdate =                GetMethod(env, false, g_SignatureClass, "update", "([B)V");
+    g_SignatureUpdateByteBuffer =      GetMethod(env, false, g_SignatureClass, "update", "(Ljava/nio/ByteBuffer;)V");
     g_SignatureSign =                  GetMethod(env, false, g_SignatureClass, "sign", "()[B");
     g_SignatureVerify =                GetMethod(env, false, g_SignatureClass, "verify", "([B)Z");
 

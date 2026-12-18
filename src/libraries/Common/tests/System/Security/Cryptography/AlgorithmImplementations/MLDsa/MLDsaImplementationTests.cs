@@ -126,10 +126,11 @@ namespace System.Security.Cryptography.Tests
             AssertExtensions.Throws<ArgumentNullException>("passwordBytes", () => MLDsa.ImportFromEncryptedPem("", (byte[])null));
         }
 
-        [Fact]
-        public static void UseAfterDispose()
+        [Theory]
+        [MemberData(nameof(SupportedAlgorithms))]
+        public static void UseAfterDispose(MLDsaAlgorithm algorithm)
         {
-            MLDsa mldsa = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+            MLDsa mldsa = MLDsa.GenerateKey(algorithm);
             mldsa.Dispose();
             mldsa.Dispose(); // no throw
 
@@ -177,11 +178,12 @@ namespace System.Security.Cryptography.Tests
                     Assert.Throws<CryptographicException>(() => import(indefiniteLengthOctet))));
         }
 
-        [Fact]
-        public static void ImportPkcs8_BerEncoding()
+        [Theory]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
+        public static void ImportPkcs8_BerEncoding(MLDsaKeyInfo info)
         {
             // Seed is DER encoded, so create a BER encoding from it by making it use indefinite length encoding.
-            byte[] seedPkcs8 = MLDsaTestsData.IetfMLDsa44.Pkcs8PrivateKey_Seed;
+            byte[] seedPkcs8 = info.Pkcs8PrivateKey_Seed;
 
             // Two 0x00 bytes at the end signal the end of the indefinite length encoding
             byte[] indefiniteLengthOctet = new byte[seedPkcs8.Length + 2];
@@ -191,7 +193,7 @@ namespace System.Security.Cryptography.Tests
             MLDsaTestHelpers.AssertImportPkcs8PrivateKey(import =>
                 MLDsaTestHelpers.AssertExportMLDsaPrivateSeed(export =>
                     WithDispose(import(indefiniteLengthOctet), mldsa =>
-                        AssertExtensions.SequenceEqual(MLDsaTestsData.IetfMLDsa44.PrivateSeed, export(mldsa)))));
+                        AssertExtensions.SequenceEqual(info.PrivateSeed, export(mldsa)))));
         }
 
         [Fact]
@@ -216,8 +218,9 @@ namespace System.Security.Cryptography.Tests
                 import => AssertThrowIfNotSupported(() => Assert.Throws<CryptographicException>(() => import("PLACEHOLDER", wrongAsnType))));
         }
 
-        [Fact]
-        public static void ImportSubjectPublicKeyInfo_AlgorithmErrorsInAsn()
+        [Theory]
+        [MemberData(nameof(SupportedAlgorithms))]
+        public static void ImportSubjectPublicKeyInfo_AlgorithmErrorsInAsn(MLDsaAlgorithm algorithm)
         {
 #if !NETFRAMEWORK // Does not support exporting RSA SPKI
             if (!OperatingSystem.IsBrowser() && !OperatingSystem.IsWasi())
@@ -235,10 +238,10 @@ namespace System.Security.Cryptography.Tests
             {
                 Algorithm = new AlgorithmIdentifierAsn
                 {
-                    Algorithm = MLDsaTestHelpers.AlgorithmToOid(MLDsaAlgorithm.MLDsa44),
+                    Algorithm = MLDsaTestHelpers.AlgorithmToOid(algorithm),
                     Parameters = MLDsaTestHelpers.s_derBitStringFoo, // <-- Invalid
                 },
-                SubjectPublicKey = new byte[MLDsaAlgorithm.MLDsa44.PublicKeySizeInBytes]
+                SubjectPublicKey = new byte[algorithm.PublicKeySizeInBytes]
             };
 
             MLDsaTestHelpers.AssertImportSubjectPublicKeyInfo(
@@ -254,8 +257,9 @@ namespace System.Security.Cryptography.Tests
             MLDsaTestHelpers.AssertImportSubjectPublicKeyInfo(import => AssertThrowIfNotSupported(() => import(spki.Encode())));
         }
 
-        [Fact]
-        public static void ImportPkcs8PrivateKey_AlgorithmErrorsInAsn()
+        [Theory]
+        [MemberData(nameof(SupportedAlgorithms))]
+        public static void ImportPkcs8PrivateKey_AlgorithmErrorsInAsn(MLDsaAlgorithm algorithm)
         {
 #if !NETFRAMEWORK // Does not support exporting RSA PKCS#8 private key
             if (!OperatingSystem.IsBrowser() && !OperatingSystem.IsWasi())
@@ -272,7 +276,7 @@ namespace System.Security.Cryptography.Tests
             AsnWriter writer = new AsnWriter(AsnEncodingRules.DER);
             ValueMLDsaPrivateKeyAsn seed = new ValueMLDsaPrivateKeyAsn
             {
-                Seed = new byte[MLDsaAlgorithm.MLDsa44.PrivateSeedSizeInBytes],
+                Seed = new byte[algorithm.PrivateSeedSizeInBytes],
             };
             seed.Encode(writer);
 
@@ -280,7 +284,7 @@ namespace System.Security.Cryptography.Tests
             {
                 PrivateKeyAlgorithm = new AlgorithmIdentifierAsn
                 {
-                    Algorithm = MLDsaTestHelpers.AlgorithmToOid(MLDsaAlgorithm.MLDsa44),
+                    Algorithm = MLDsaTestHelpers.AlgorithmToOid(algorithm),
                     Parameters = MLDsaTestHelpers.s_derBitStringFoo, // <-- Invalid
                 },
                 PrivateKey = writer.Encode(),
@@ -416,17 +420,22 @@ namespace System.Security.Cryptography.Tests
         }
 
         [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedAlgorithms))]
         public static void AlgorithmMatches_GenerateKey(MLDsaAlgorithm algorithm)
         {
             byte[] publicKey = new byte[algorithm.PublicKeySizeInBytes];
-            byte[] privateKey = new byte[algorithm.PrivateKeySizeInBytes];
+            byte[]? privateKey = null;
             byte[] privateSeed = new byte[algorithm.PrivateSeedSizeInBytes];
             AssertThrowIfNotSupported(() =>
             {
                 using MLDsa mldsa = MLDsa.GenerateKey(algorithm);
                 mldsa.ExportMLDsaPublicKey(publicKey);
-                mldsa.ExportMLDsaPrivateKey(privateKey);
+
+                if (MLDsaTestHelpers.ExpandedPrivateKeyIsSupported)
+                {
+                    privateKey = mldsa.ExportMLDsaPrivateKey();
+                }
+
                 mldsa.ExportMLDsaPrivateSeed(privateSeed);
                 Assert.Equal(algorithm, mldsa.Algorithm);
             });
@@ -436,10 +445,13 @@ namespace System.Security.Cryptography.Tests
                     WithDispose(import(), mldsa =>
                         Assert.Equal(algorithm, mldsa.Algorithm))), algorithm, publicKey);
 
-            MLDsaTestHelpers.AssertImportPrivateKey(import =>
-                AssertThrowIfNotSupported(() =>
-                    WithDispose(import(), mldsa =>
-                        Assert.Equal(algorithm, mldsa.Algorithm))), algorithm, privateKey);
+            if (privateKey is not null)
+            {
+                MLDsaTestHelpers.AssertImportPrivateKey(import =>
+                    AssertThrowIfNotSupported(() =>
+                        WithDispose(import(), mldsa =>
+                            Assert.Equal(algorithm, mldsa.Algorithm))), algorithm, privateKey);
+            }
 
             MLDsaTestHelpers.AssertImportPrivateSeed(import =>
                 AssertThrowIfNotSupported(() =>
@@ -447,7 +459,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_PublicKey(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportPublicKey(import =>
@@ -458,8 +470,8 @@ namespace System.Security.Cryptography.Tests
                 info.PublicKey);
         }
 
-        [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [ConditionalTheory(typeof(MLDsaTestHelpers), nameof(MLDsaTestHelpers.ExpandedPrivateKeyIsSupported))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_PrivateKey(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportPrivateKey(import =>
@@ -471,7 +483,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_PrivateSeed(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportPrivateSeed(import =>
@@ -483,7 +495,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_SPKI(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportSubjectPublicKeyInfo(import =>
@@ -493,7 +505,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_PublicPem(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportFromPem(import =>
@@ -503,13 +515,23 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_Pkcs8PrivateKey(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportPkcs8PrivateKey(import =>
                 MLDsaTestHelpers.AssertExportPkcs8PrivateKey(export =>
                     WithDispose(import(info.Pkcs8PrivateKey_Seed), mldsa =>
                         AssertExtensions.SequenceEqual(info.Pkcs8PrivateKey_Seed, export(mldsa)))));
+
+            if (!MLDsaTestHelpers.ExpandedPrivateKeyIsSupported)
+            {
+                MLDsaTestHelpers.AssertImportPkcs8PrivateKey(import =>
+                {
+                    Assert.Throws<CryptographicException>(() => import(info.Pkcs8PrivateKey_Expanded));
+                    Assert.Throws<CryptographicException>(() => import(info.Pkcs8PrivateKey_Both));
+                });
+                return;
+            }
 
             MLDsaTestHelpers.AssertImportPkcs8PrivateKey(import =>
                 MLDsaTestHelpers.AssertExportPkcs8PrivateKey(export =>
@@ -524,7 +546,7 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_Import_Export_Pkcs8PrivateKeyPem(MLDsaKeyInfo info)
         {
             MLDsaTestHelpers.AssertImportFromPem(import =>
@@ -534,23 +556,13 @@ namespace System.Security.Cryptography.Tests
         }
 
         [Theory]
-        [MemberData(nameof(MLDsaTestsData.IetfMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(SupportedIetfAlgorithms))]
         public void RoundTrip_EncryptedPrivateKey(MLDsaKeyInfo info)
         {
             // Load key
             using MLDsa mldsa = MLDsa.ImportEncryptedPkcs8PrivateKey(info.EncryptionPassword, info.Pkcs8EncryptedPrivateKey_Seed);
 
-            byte[] privateKey = new byte[mldsa.Algorithm.PrivateKeySizeInBytes];
-            mldsa.ExportMLDsaPrivateKey(privateKey);
-            AssertExtensions.SequenceEqual(info.PrivateKey, privateKey);
-
-            byte[] privateSeed = new byte[mldsa.Algorithm.PrivateSeedSizeInBytes];
-            mldsa.ExportMLDsaPrivateSeed(privateSeed);
-            AssertExtensions.SequenceEqual(info.PrivateSeed, privateSeed);
-
-            byte[] publicKey = new byte[mldsa.Algorithm.PublicKeySizeInBytes];
-            mldsa.ExportMLDsaPublicKey(publicKey);
-            AssertExtensions.SequenceEqual(info.PublicKey, publicKey);
+            AssertKeyMatches(mldsa);
 
             MLDsaTestHelpers.EncryptionPasswordType validPasswordTypes = MLDsaTestHelpers.GetValidPasswordTypes(info.EncryptionParameters);
 
@@ -559,21 +571,7 @@ namespace System.Security.Cryptography.Tests
                 {
                     // Roundtrip it using encrypted PKCS#8
                     using MLDsa roundTrippedMLDsa = import(info.EncryptionPassword, export(mldsa, info.EncryptionPassword, info.EncryptionParameters));
-
-                    // The keys should be the same
-                    Assert.Equal(info.Algorithm, roundTrippedMLDsa.Algorithm);
-
-                    byte[] roundTrippedPrivateKey = new byte[roundTrippedMLDsa.Algorithm.PrivateKeySizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPrivateKey(roundTrippedPrivateKey);
-                    AssertExtensions.SequenceEqual(privateKey, roundTrippedPrivateKey);
-
-                    byte[] roundTrippedPrivateSeed = new byte[roundTrippedMLDsa.Algorithm.PrivateSeedSizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPrivateSeed(roundTrippedPrivateSeed);
-                    AssertExtensions.SequenceEqual(privateSeed, roundTrippedPrivateSeed);
-
-                    byte[] roundTrippedPublicKey = new byte[roundTrippedMLDsa.Algorithm.PublicKeySizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPublicKey(roundTrippedPublicKey);
-                    AssertExtensions.SequenceEqual(publicKey, roundTrippedPublicKey);
+                    AssertKeyMatches(roundTrippedMLDsa);
                 }, validPasswordTypes), validPasswordTypes);
 
             MLDsaTestHelpers.AssertExportToEncryptedPem(export =>
@@ -581,22 +579,45 @@ namespace System.Security.Cryptography.Tests
                 {
                     // Roundtrip it using encrypted PEM
                     using MLDsa roundTrippedMLDsa = import(export(mldsa, info.EncryptionPassword, info.EncryptionParameters), info.EncryptionPassword);
-
-                    // The keys should be the same
-                    Assert.Equal(info.Algorithm, roundTrippedMLDsa.Algorithm);
-
-                    byte[] roundTrippedPrivateKey = new byte[roundTrippedMLDsa.Algorithm.PrivateKeySizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPrivateKey(roundTrippedPrivateKey);
-                    AssertExtensions.SequenceEqual(privateKey, roundTrippedPrivateKey);
-
-                    byte[] roundTrippedPrivateSeed = new byte[roundTrippedMLDsa.Algorithm.PrivateSeedSizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPrivateSeed(roundTrippedPrivateSeed);
-                    AssertExtensions.SequenceEqual(privateSeed, roundTrippedPrivateSeed);
-
-                    byte[] roundTrippedPublicKey = new byte[roundTrippedMLDsa.Algorithm.PublicKeySizeInBytes];
-                    roundTrippedMLDsa.ExportMLDsaPublicKey(roundTrippedPublicKey);
-                    AssertExtensions.SequenceEqual(publicKey, roundTrippedPublicKey);
+                    AssertKeyMatches(roundTrippedMLDsa);
                 }, validPasswordTypes), validPasswordTypes);
+
+            void AssertKeyMatches(MLDsa key)
+            {
+                Assert.Equal(info.Algorithm, key.Algorithm);
+                AssertExtensions.SequenceEqual(info.PrivateSeed, key.ExportMLDsaPrivateSeed());
+
+                if (MLDsaTestHelpers.ExpandedPrivateKeyIsSupported)
+                {
+                    AssertExtensions.SequenceEqual(info.PrivateKey, key.ExportMLDsaPrivateKey());
+                }
+
+                if (!PlatformDetection.IsAndroid)
+                {
+                    AssertExtensions.SequenceEqual(info.PublicKey, key.ExportMLDsaPublicKey());
+                }
+            }
+        }
+
+        [ConditionalTheory(typeof(PlatformDetection), nameof(PlatformDetection.IsAndroid))]
+        [MemberData(nameof(SupportedAlgorithms))]
+        public static void Android_RejectsUnsupportedSignatureModes(MLDsaAlgorithm algorithm)
+        {
+            using (MLDsa key = MLDsa.GenerateKey(algorithm))
+            {
+                byte[] data = [1, 2, 3];
+                byte[] context = [1];
+                byte[] signature = key.SignData(data);
+                byte[] hash = HashInfo.Sha512.GetHash(data);
+                byte[] mu = new byte[algorithm.MuSizeInBytes];
+
+                Assert.Throws<CryptographicException>(() => key.SignData(data, context));
+                Assert.Throws<CryptographicException>(() => key.VerifyData(data, signature, context));
+                Assert.Throws<PlatformNotSupportedException>(() => key.SignPreHash(hash, HashInfo.Sha512.Oid));
+                Assert.Throws<PlatformNotSupportedException>(() => key.VerifyPreHash(hash, signature, HashInfo.Sha512.Oid));
+                Assert.Throws<PlatformNotSupportedException>(() => key.SignMu(mu));
+                Assert.Throws<PlatformNotSupportedException>(() => key.VerifyMu(mu, signature));
+            }
         }
 
         /// <summary>

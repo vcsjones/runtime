@@ -727,7 +727,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests
         }
 
         [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedAlgorithms), MemberType = typeof(MLDsaTestsBase))]
         public static void ExportSubjectPublicKeyInfo_MLDsa(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = MLDsa.GenerateKey(algorithm);
@@ -737,7 +737,7 @@ namespace System.Security.Cryptography.X509Certificates.Tests
         }
 
         [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        [MemberData(nameof(MLDsaTestsData.AllMLDsaAlgorithms), MemberType = typeof(MLDsaTestsData))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedAlgorithms), MemberType = typeof(MLDsaTestsBase))]
         public static void ExportSubjectPublicKeyInfo_MLDsa_Independent(MLDsaAlgorithm algorithm)
         {
             using MLDsa mldsa = MLDsa.GenerateKey(algorithm);

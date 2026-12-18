@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Formats.Asn1;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.Asn1;
 using System.Text;
 using Test.Cryptography;
@@ -12,11 +13,25 @@ namespace System.Security.Cryptography.Tests
 {
     internal static partial class MLDsaTestHelpers
     {
-        internal static bool MLDsaIsNotSupported => !MLDsa.IsSupported;
+        internal static bool X509PrivateKeyIsSupported => MLDsa.IsSupported && !PlatformDetection.IsAndroid;
 
-        internal static bool ExternalMuIsSupported => MLDsa.IsSupported && !PlatformDetection.IsWindows && !PlatformDetection.IsAzureLinux;
+        internal static bool X509PrivateKeyIsNotSupported => !X509PrivateKeyIsSupported;
 
-        internal static bool PreHashIsSupported => MLDsa.IsSupported && !PlatformDetection.IsAzureLinux;
+        internal static bool ContextIsSupported => !PlatformDetection.IsAndroid;
+
+        internal static bool ExpandedPrivateKeyIsSupported => !PlatformDetection.IsAndroid;
+
+        internal static bool ExternalMuIsSupported =>
+            MLDsa.IsSupported && !PlatformDetection.IsWindows && !PlatformDetection.IsAzureLinux && !PlatformDetection.IsAndroid;
+
+        internal static bool PreHashIsSupported => MLDsa.IsSupported && !PlatformDetection.IsAzureLinux && !PlatformDetection.IsAndroid;
+
+        internal static bool IsAlgorithmSupported(MLDsaAlgorithm algorithm) =>
+            PlatformDetection.IsAndroid ? IsAndroidAlgorithmSupported(algorithm.Name) : MLDsa.IsSupported;
+
+        [DllImport("System.Security.Cryptography.Native.Android", EntryPoint = "AndroidCryptoNative_MLDsaIsSupported", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsAndroidAlgorithmSupported([MarshalAs(UnmanagedType.LPUTF8Str)] string algorithm);
 
         // DER encoding of ASN.1 BitString "foo"
         internal static readonly ReadOnlyMemory<byte> s_derBitStringFoo = new byte[] { 0x03, 0x04, 0x00, 0x66, 0x6f, 0x6f };

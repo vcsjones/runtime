@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Formats.Asn1;
+using System.Security.Cryptography.Tests;
 using System.Net;
 using Test.Cryptography;
 using Xunit;
@@ -756,8 +757,9 @@ BgkqhkiG9w0BAQsFAAMBAA==
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        public static void Load_NoHashAlgorithm_OKForMLDsa()
+        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedAlgorithms), MemberType = typeof(MLDsaTestsBase))]
+        public static void Load_NoHashAlgorithm_OKForMLDsa(MLDsaAlgorithm algorithm)
         {
             CertificateRequest req = CertificateRequest.LoadSigningRequestPem(
                 TestData.BigExponentPkcs10Pem,
@@ -768,7 +770,7 @@ BgkqhkiG9w0BAQsFAAMBAA==
             DateTimeOffset notBefore = now.AddMonths(-1);
             DateTimeOffset notAfter = now.AddMonths(1);
 
-            using (MLDsa key = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44))
+            using (MLDsa key = MLDsa.GenerateKey(algorithm))
             {
                 // Assert.NoThrow
                 using X509Certificate2 cert = req.Create(
@@ -778,7 +780,7 @@ BgkqhkiG9w0BAQsFAAMBAA==
                     notAfter,
                     new byte[] { 3, 1, 0, 1, 3, 3, 3 });
 
-                Assert.Equal("2.16.840.1.101.3.4.3.17", cert.SignatureAlgorithm.Value);
+                Assert.Equal(MLDsaTestHelpers.AlgorithmToOid(algorithm), cert.SignatureAlgorithm.Value);
             }
         }
 
@@ -855,10 +857,11 @@ BgkqhkiG9w0BAQsFAAMBAA==
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        public static void LoadCreate_MatchesCreate_MLDsa()
+        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [MemberData(nameof(MLDsaTestsBase.SupportedAlgorithms), MemberType = typeof(MLDsaTestsBase))]
+        public static void LoadCreate_MatchesCreate_MLDsa(MLDsaAlgorithm algorithm)
         {
-            using (MLDsa key = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65))
+            using (MLDsa key = MLDsa.GenerateKey(algorithm))
             {
                 LoadCreate_MatchesCreate(
                     new CertificateRequest("CN=Roundtrip, O=ML-DSA", key),
