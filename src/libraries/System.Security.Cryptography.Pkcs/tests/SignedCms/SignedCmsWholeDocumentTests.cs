@@ -641,7 +641,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             cms.CheckHash();
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void ReadMLDsaDocument()
         {
             SignedCms cms = new SignedCms();

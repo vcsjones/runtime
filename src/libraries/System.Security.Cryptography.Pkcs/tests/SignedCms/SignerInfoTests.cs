@@ -813,7 +813,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
             select new object[] { sit, data.hashAlgorithm, data.algorithm };
 
-        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalTheory(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsaCertificatePrivateKeys))]
         [MemberData(nameof(AddCounterSignerMLDsaTestData))]
         public static void AddCounterSigner_MLDsa(SubjectIdentifierType identifierType, string digestOid, MLDsaAlgorithm algorithm)
         {

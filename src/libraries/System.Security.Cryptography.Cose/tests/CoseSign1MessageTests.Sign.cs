@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 using static System.Security.Cryptography.Cose.Tests.CoseTestHelpers;
 
@@ -51,7 +52,7 @@ namespace System.Security.Cryptography.Cose.Tests
     public class CoseSign1MessageTests_Sign_MLDsa : CoseSign1MessageTests_Sign<MLDsa>
     {
         internal override bool SupportsHashAlgorithm => false;
-        internal override List<CoseAlgorithm> CoseAlgorithms => new() { CoseAlgorithm.MLDsa44, CoseAlgorithm.MLDsa65, CoseAlgorithm.MLDsa87 };
+        internal override List<CoseAlgorithm> CoseAlgorithms => SupportedMLDsaAlgorithms.ToList();
 
         internal override CoseMessage Decode(ReadOnlySpan<byte> cborPayload)
             => CoseMessage.DecodeSign1(cborPayload);

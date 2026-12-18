@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography.Tests;
 using System.Text;
 using Test.Cryptography;
 using Xunit;
@@ -14,8 +15,29 @@ namespace System.Security.Cryptography.Cose.Tests
 {
     public partial class CoseKeyTests
     {
+        public static IEnumerable<object[]> SupportedMLDsaSeedKeys =>
+            MLDsaTestsData.IetfMLDsaAlgorithms.Where(
+                args => CoseTestHelpers.MLDsaAlgorithmIsSupported(((MLDsaKeyInfo)args[0]).Algorithm));
+
         [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        [MemberData(nameof(AllMLDsaCoseDraftExamples))]
+        [MemberData(nameof(SupportedMLDsaSeedKeys))]
+        public static void Sign1WithImportedMLDsaSeed(MLDsaKeyInfo keyInfo)
+        {
+            using (MLDsa signingKey = MLDsa.ImportMLDsaPrivateSeed(keyInfo.Algorithm, keyInfo.PrivateSeed))
+            using (MLDsa verifyingKey = MLDsa.ImportMLDsaPublicKey(keyInfo.Algorithm, keyInfo.PublicKey))
+            {
+                byte[] content = [1, 2, 3];
+                byte[] encoded = CoseSign1Message.SignDetached(content, new CoseSigner(new CoseKey(signingKey)));
+                CoseSign1Message message = CoseMessage.DecodeSign1(encoded);
+                CoseKey coseVerifyingKey = new CoseKey(verifyingKey);
+
+                Assert.True(message.VerifyDetached(coseVerifyingKey, content));
+                Assert.False(message.VerifyDetached(coseVerifyingKey, new byte[] { 1, 2, 4 }));
+            }
+        }
+
+        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [MemberData(nameof(SupportedMLDsaCoseDraftExamples))]
         public static void DecodeSign1MLDsaCoseDraftExamples(MLDsaAlgorithm algorithm, byte[] mldsaPk, byte[] sign1)
         {
             using MLDsa pubKey = MLDsa.ImportMLDsaPublicKey(algorithm, mldsaPk);
@@ -60,11 +82,22 @@ namespace System.Security.Cryptography.Cose.Tests
             }
         }
 
-        public static IEnumerable<object[]> AllMLDsaCoseDraftExamples()
+        public static IEnumerable<object[]> SupportedMLDsaCoseDraftExamples()
         {
-            yield return new object[] { MLDsaAlgorithm.MLDsa44, MLDsa44PkHex.HexToByteArray(), MLDsa44Sign1Hex.HexToByteArray() };
-            yield return new object[] { MLDsaAlgorithm.MLDsa65, MLDsa65PkHex.HexToByteArray(), MLDsa65Sign1Hex.HexToByteArray() };
-            yield return new object[] { MLDsaAlgorithm.MLDsa87, MLDsa87PkHex.HexToByteArray(), MLDsa87Sign1Hex.HexToByteArray() };
+            if (CoseTestHelpers.MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa44))
+            {
+                yield return [MLDsaAlgorithm.MLDsa44, MLDsa44PkHex.HexToByteArray(), MLDsa44Sign1Hex.HexToByteArray()];
+            }
+
+            if (CoseTestHelpers.MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa65))
+            {
+                yield return [MLDsaAlgorithm.MLDsa65, MLDsa65PkHex.HexToByteArray(), MLDsa65Sign1Hex.HexToByteArray()];
+            }
+
+            if (CoseTestHelpers.MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa87))
+            {
+                yield return [MLDsaAlgorithm.MLDsa87, MLDsa87PkHex.HexToByteArray(), MLDsa87Sign1Hex.HexToByteArray()];
+            }
         }
 
         private const string MLDsa44Sign1Hex =

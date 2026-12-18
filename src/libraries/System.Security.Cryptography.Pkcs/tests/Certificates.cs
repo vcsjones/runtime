@@ -46,6 +46,9 @@ namespace System.Security.Cryptography.Pkcs.Tests
             { MLDsaAlgorithm.MLDsa87, new CertLoaderFromRawData(MLDsaTestsData.IetfMLDsa87.Certificate, MLDsaTestsData.IetfMLDsa87.Pfx_Seed, "PLACEHOLDER") },
         };
 
+        internal static MLDsa ImportMLDsa65PrivateKey() =>
+            MLDsa.ImportMLDsaPrivateSeed(MLDsaAlgorithm.MLDsa65, MLDsaTestsData.IetfMLDsa65.PrivateSeed);
+
         // Note: the raw data is its own (nested) class to avoid problems with static field initialization ordering.
         private static class RawData
         {

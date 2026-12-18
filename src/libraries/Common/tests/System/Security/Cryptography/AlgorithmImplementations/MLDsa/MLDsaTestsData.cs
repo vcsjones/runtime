@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Test.Cryptography;
 
@@ -190,11 +189,6 @@ namespace System.Security.Cryptography.Tests
                 yield return [nistTestCase];
             }
         }
-
-        public static MLDsaNistTestCase GetPassingNistTestCase(MLDsaAlgorithm algorithm)
-            => s_pureMLDsaNistTestCases
-                .Where(tc => tc.Algorithm == algorithm && tc.ShouldPass)
-                .Single();
 
         // one failing and one passing test case for each algorithm, each failing for different reason
         private static MLDsaNistTestCase[] s_pureMLDsaNistTestCases =

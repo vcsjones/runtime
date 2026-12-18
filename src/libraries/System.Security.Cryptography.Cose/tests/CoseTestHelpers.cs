@@ -1,13 +1,13 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Formats.Cbor;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography.Tests;
 using Microsoft.IdentityModel.Tokens;
 using Test.Cryptography;
 using Xunit;
@@ -16,6 +16,8 @@ namespace System.Security.Cryptography.Cose.Tests
 {
     public class CoseTestHelpers
     {
+        private static readonly ConcurrentDictionary<MLDsaAlgorithm, bool> s_mldsaAlgorithmSupport = new();
+
         internal const int KnownHeaderAlg = 1;
         internal const int KnownHeaderCrit = 2;
         internal const int KnownHeaderContentType = 3;
@@ -494,16 +496,33 @@ namespace System.Security.Cryptography.Cose.Tests
                 CoseAlgorithm.PS256 or CoseAlgorithm.PS384 or CoseAlgorithm.PS512 or
                 CoseAlgorithm.RS256 or CoseAlgorithm.RS384 or CoseAlgorithm.RS512;
 
-        internal static bool AlgorithmIsSupported(CoseAlgorithm algorithm)
-        {
-            switch (algorithm)
+        internal static IEnumerable<CoseAlgorithm> SupportedMLDsaAlgorithms =>
+            new[] { CoseAlgorithm.MLDsa44, CoseAlgorithm.MLDsa65, CoseAlgorithm.MLDsa87 }.Where(AlgorithmIsSupported);
+
+        internal static bool AlgorithmIsSupported(CoseAlgorithm algorithm) =>
+            algorithm switch
             {
-                case CoseAlgorithm.MLDsa44:
-                case CoseAlgorithm.MLDsa65:
-                case CoseAlgorithm.MLDsa87:
-                    return MLDsa.IsSupported;
-                default:
+                CoseAlgorithm.MLDsa44 => MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa44),
+                CoseAlgorithm.MLDsa65 => MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa65),
+                CoseAlgorithm.MLDsa87 => MLDsaAlgorithmIsSupported(MLDsaAlgorithm.MLDsa87),
+                _ => true,
+            };
+
+        internal static bool MLDsaAlgorithmIsSupported(MLDsaAlgorithm algorithm) =>
+            MLDsa.IsSupported && (!PlatformDetection.IsAndroid || s_mldsaAlgorithmSupport.GetOrAdd(algorithm, CanGenerateMLDsaKey));
+
+        private static bool CanGenerateMLDsaKey(MLDsaAlgorithm algorithm)
+        {
+            try
+            {
+                using (MLDsa.GenerateKey(algorithm))
+                {
                     return true;
+                }
+            }
+            catch (CryptographicException)
+            {
+                return false;
             }
         }
 

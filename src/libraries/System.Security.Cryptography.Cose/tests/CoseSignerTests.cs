@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Linq;
 using Xunit;
 
 namespace System.Security.Cryptography.Cose.Tests
@@ -41,7 +42,8 @@ namespace System.Security.Cryptography.Cose.Tests
         [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
         public void CoseSigner_CoseKey_MLDsa_Success()
         {
-            CoseKey key = new CoseKey(CoseTestHelpers.MLDsa44Key);
+            MLDsa keyPair = CoseTestHelpers.GetKeyHashPaddingTriplet<MLDsa>(CoseTestHelpers.SupportedMLDsaAlgorithms.First()).Key;
+            CoseKey key = new CoseKey(keyPair);
             var signer = new CoseSigner(key);
             Assert.NotNull(signer.ProtectedHeaders);
             Assert.NotNull(signer.UnprotectedHeaders);

@@ -665,7 +665,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
             select new object[] { sit, detached, data.hashAlgorithm, data.algorithm };
 
-        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalTheory(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsaCertificatePrivateKeys))]
         [MemberData(nameof(AddFirstSignerMLDsaTestData))]
         public static void AddFirstSigner_MLDsa(SubjectIdentifierType identifierType, bool detached, string digestOid, MLDsaAlgorithm algorithm)
         {
@@ -1944,7 +1944,7 @@ Edward Telfair (1)
             ComputeSignature_NoSignature_DefaultDigest(Certificates.RSAKeyTransferCapi1.GetCertificate);
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void ComputeSignature_MLDsa_NoSignature_DefaultDigest()
         {
             ComputeSignature_NoSignature_DefaultDigest(Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate);
@@ -1997,21 +1997,27 @@ Edward Telfair (1)
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        public static void ComputeSignature_MLDsa_DefaultDigest()
-        {
 #if !NETFRAMEWORK
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
+        public static void ComputeSignature_MLDsa_ExplicitKey_DefaultDigest()
+        {
             // Test signer with public certificate and private key
             AssertSignerHasCorrectDefaultDigest(
                 useSigner =>
                 {
                     using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
-                    using (MLDsa key = MLDsa.ImportMLDsaPrivateSeed(MLDsaAlgorithm.MLDsa65, MLDsaTestsData.IetfMLDsa65.PrivateSeed))
+                    using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
                     {
                         useSigner(new CmsSigner(SubjectIdentifierType.SubjectKeyIdentifier, cert, key));
                     }
                 });
+        }
+#endif
 
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsaCertificatePrivateKeys))]
+        public static void ComputeSignature_MLDsa_DefaultDigest()
+        {
+#if !NETFRAMEWORK
             // Test signer with private certificate
             AssertSignerHasCorrectDefaultDigest(
                 useSigner =>
@@ -2071,15 +2077,24 @@ Edward Telfair (1)
                 });
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void VerifySignature_MLDsa_WrongSignatureAlgorithmId()
         {
             ContentInfo content = new ContentInfo(new byte[] { 1, 2, 3 });
             SignedCms cms = new SignedCms(content);
 
+#if NETFRAMEWORK
             using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].TryGetCertificateWithPrivateKey())
+#else
+            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
+            using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
+#endif
             {
+#if NETFRAMEWORK
                 CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert);
+#else
+                CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert, key);
+#endif
                 signer.DigestAlgorithm = new Oid(Oids.Sha384, null);
                 cms.ComputeSignature(signer);
                 byte[] cmsBytes = cms.Encode();

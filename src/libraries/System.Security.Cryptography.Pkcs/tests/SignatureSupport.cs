@@ -16,5 +16,34 @@ namespace System.Security.Cryptography.Pkcs.Tests
 
         public static bool SupportsRsaMd5Signatures { get; } =
             System.Security.Cryptography.Tests.SignatureSupport.CanProduceMd5Signature(RSA.Create());
+
+        public static bool SupportsMLDsaCertificatePrivateKeys => MLDsa.IsSupported && !PlatformDetection.IsAndroid;
+
+        public static bool SupportsMLDsa65 { get; } = CanGenerateMLDsa65Key();
+
+        private static bool CanGenerateMLDsa65Key()
+        {
+            if (!MLDsa.IsSupported)
+            {
+                return false;
+            }
+
+            if (!PlatformDetection.IsAndroid)
+            {
+                return true;
+            }
+
+            try
+            {
+                using (MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65))
+                {
+                    return true;
+                }
+            }
+            catch (CryptographicException)
+            {
+                return false;
+            }
+        }
     }
 }

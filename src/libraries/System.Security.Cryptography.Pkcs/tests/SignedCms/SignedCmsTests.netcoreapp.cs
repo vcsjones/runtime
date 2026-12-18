@@ -102,12 +102,13 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void SignCmsUsingExplicitMLDsaKey()
         {
-            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].TryGetCertificateWithPrivateKey())
-            using (MLDsa key = cert.GetMLDsaPrivateKey())
+            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
+            using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
             {
+                Assert.False(cert.HasPrivateKey);
                 VerifyWithExplicitPrivateKey(cert, key);
             }
         }
@@ -158,23 +159,23 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void CounterSignCmsUsingExplicitECDsaKeyForFirstSignerAndMLDsaForCounterSignature()
         {
             using (X509Certificate2 cert = Certificates.ECDsaP256Win.TryGetCertificateWithPrivateKey())
             using (ECDsa key = cert.GetECDsaPrivateKey())
-            using (X509Certificate2 counterSignerCert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].TryGetCertificateWithPrivateKey())
-            using (MLDsa counterSignerKey = counterSignerCert.GetMLDsaPrivateKey())
+            using (X509Certificate2 counterSignerCert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
+            using (MLDsa counterSignerKey = Certificates.ImportMLDsa65PrivateKey())
             {
                 VerifyCounterSignatureWithExplicitPrivateKey(cert, key, counterSignerCert, counterSignerKey);
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void CounterSignCmsUsingExplicitMLDsaKeyForFirstSignerAndRSAForCounterSignature()
         {
-            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].TryGetCertificateWithPrivateKey())
-            using (MLDsa key = cert.GetMLDsaPrivateKey())
+            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
+            using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
             using (X509Certificate2 counterSignerCert = Certificates.RSA2048SignatureOnly.TryGetCertificateWithPrivateKey())
             using (RSA counterSignerKey = counterSignerCert.GetRSAPrivateKey())
             {
@@ -256,7 +257,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void SignCmsUsingECDsaCertAndMLDsaKeyThrows()
         {
             byte[] content = { 9, 8, 7, 6, 5 };
@@ -272,7 +273,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void SignCmsUsingMLDsaCertAndRSAKeyThrows()
         {
             byte[] content = { 9, 8, 7, 6, 5 };
@@ -371,7 +372,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         public static void SignCmsUsingMLDsaCertWithNotMatchingKeyThrows()
         {
             byte[] content = { 9, 8, 7, 6, 5 };
@@ -633,7 +634,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsaCertificatePrivateKeys))]
         public static void AddSigner_MLDsa_EphemeralKey()
         {
             using (MLDsa MLDsa = MLDsa.ImportMLDsaPrivateSeed(MLDsaAlgorithm.MLDsa65, MLDsaTestsData.IetfMLDsa65.PrivateSeed))
@@ -808,7 +809,7 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalFact(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalFact(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsaCertificatePrivateKeys))]
         public static void CreateSignature_MLDsa_ThrowsWithRsaSignaturePadding()
         {
             ContentInfo content = new ContentInfo(new byte[] { 1, 2, 3 });
@@ -821,22 +822,17 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
+        [ConditionalTheory(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
         [InlineData(Oids.RsaPkcs1Sha256)]
         public static void ComputeSignature_MLDsa_ThrowsWithUnsupportedHash(string hashAlgorithm)
         {
             ContentInfo content = new ContentInfo(new byte[] { 1, 2, 3 });
             SignedCms cms = new SignedCms(content);
 
-            MLDsa MLDsa =
-                MLDsa.ImportMLDsaPrivateSeed(
-                    MLDsaAlgorithm.MLDsa65,
-                    MLDsaTestsData.IetfMLDsa65.PrivateSeed);
-
-            using (MLDsa)
+            using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
             using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
             {
-                CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert);
+                CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert, key);
                 signer.DigestAlgorithm = new Oid(hashAlgorithm, null);
                 Assert.Throws<CryptographicException>(() => cms.ComputeSignature(signer));
             }
@@ -1016,19 +1012,38 @@ namespace System.Security.Cryptography.Pkcs.Tests
             }
         }
 
-        [ConditionalTheory(typeof(MLDsa), nameof(MLDsa.IsSupported))]
-        [InlineData(Oids.Sha3_256)]
-        [InlineData(Oids.Sha3_384)]
-        [InlineData(Oids.Sha3_512)]
+        public static IEnumerable<object[]> MLDsaRoundtripDigests()
+        {
+            yield return [Oids.Sha256];
+
+            if (SHA3_256.IsSupported)
+            {
+                yield return [Oids.Sha3_256];
+            }
+
+            if (SHA3_384.IsSupported)
+            {
+                yield return [Oids.Sha3_384];
+            }
+
+            if (SHA3_512.IsSupported)
+            {
+                yield return [Oids.Sha3_512];
+            }
+        }
+
+        [ConditionalTheory(typeof(SignatureSupport), nameof(SignatureSupport.SupportsMLDsa65))]
+        [MemberData(nameof(MLDsaRoundtripDigests))]
         public static void ComputeSignature_MLDsa_Roundtrip(string hashAlgorithm)
         {
             ContentInfo content = new ContentInfo(new byte[] { 1, 2, 3 });
             SignedCms cms = new SignedCms(content);
             byte[] cmsBytes;
 
-            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].TryGetCertificateWithPrivateKey())
+            using (X509Certificate2 cert = Certificates.MLDsaIetf[MLDsaAlgorithm.MLDsa65].GetCertificate())
+            using (MLDsa key = Certificates.ImportMLDsa65PrivateKey())
             {
-                CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert);
+                CmsSigner signer = new CmsSigner(SubjectIdentifierType.IssuerAndSerialNumber, cert, key);
                 signer.DigestAlgorithm = new Oid(hashAlgorithm, null);
 
                 cms.ComputeSignature(signer);

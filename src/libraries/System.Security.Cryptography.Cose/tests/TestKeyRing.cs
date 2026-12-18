@@ -8,7 +8,6 @@ using System.Formats.Cbor;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography.Tests;
 using Microsoft.IdentityModel.Tokens;
 using Test.Cryptography;
 using Xunit;
@@ -32,12 +31,12 @@ namespace System.Security.Cryptography.Cose.Tests
         internal RSA RSAKey => field ??= CreateRSA(true);
         internal RSA RSAKeyWithoutPrivateKey => field ??= CreateRSA(false);
 
-        internal MLDsa MLDsa44Key => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa44, true);
-        internal MLDsa MLDsa44KeyWithoutPrivateKey => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa44, false);
-        internal MLDsa MLDsa65Key => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa65, true);
-        internal MLDsa MLDsa65KeyWithoutPrivateKey => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa65, false);
-        internal MLDsa MLDsa87Key => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa87, true);
-        internal MLDsa MLDsa87KeyWithoutPrivateKey => field ??= CreateMLDsa(MLDsaAlgorithm.MLDsa87, false);
+        internal MLDsa MLDsa44Key => field ??= MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa44);
+        internal MLDsa MLDsa44KeyWithoutPrivateKey => field ??= ImportPublicKey(MLDsa44Key);
+        internal MLDsa MLDsa65Key => field ??= MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+        internal MLDsa MLDsa65KeyWithoutPrivateKey => field ??= ImportPublicKey(MLDsa65Key);
+        internal MLDsa MLDsa87Key => field ??= MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa87);
+        internal MLDsa MLDsa87KeyWithoutPrivateKey => field ??= ImportPublicKey(MLDsa87Key);
 
         private static ECParameters CreateECParameters(string curveFriendlyName, string base64UrlQx, string base64UrlQy, string base64UrlPrivateKey)
         {
@@ -93,18 +92,7 @@ namespace System.Security.Cryptography.Cose.Tests
             return RSA.Create(rsaParameters);
         }
 
-        private static MLDsa CreateMLDsa(MLDsaAlgorithm algorithm, bool includePrivateKey)
-        {
-            MLDsaNistTestCase nistKey = MLDsaTestsData.GetPassingNistTestCase(algorithm);
-
-            if (includePrivateKey)
-            {
-                return MLDsa.ImportMLDsaPrivateKey(algorithm, nistKey.PrivateKey);
-            }
-            else
-            {
-                return MLDsa.ImportMLDsaPublicKey(algorithm, nistKey.PublicKey);
-            }
-        }
+        private static MLDsa ImportPublicKey(MLDsa key) =>
+            MLDsa.ImportMLDsaPublicKey(key.Algorithm, key.ExportMLDsaPublicKey());
     }
 }
